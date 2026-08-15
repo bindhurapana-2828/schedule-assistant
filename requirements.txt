@@ -1,0 +1,6 @@
+fastapi==0.141.1
+uvicorn[standard]==0.52.3
+chromadb==1.5.9
+dateparser==1.4.2
+python-dateutil==2.9.0.post0
+pydantic==2.13.4

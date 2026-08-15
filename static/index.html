@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Daybook — Schedule Assistant</title>
+<style>
+  :root{
+    --paper: #F3EEE3;
+    --paper-dark: #E8E0CE;
+    --ink: #24291F;
+    --ink-soft: #5B6152;
+    --rule: #C9BFA6;
+    --accent: #2E5339;
+    --accent-soft: #9DBBA3;
+    --flag: #B5461F;
+    --white: #FFFDF8;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family: 'Iowan Old Style','Georgia', serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height:100vh;
+  }
+  .app{
+    display:grid;
+    grid-template-columns: 1fr 340px;
+    max-width:1180px;
+    margin:0 auto;
+    min-height:100vh;
+  }
+  @media (max-width: 860px){
+    .app{ grid-template-columns: 1fr; }
+    .sidebar{ order: -1; border-left:none; border-bottom:2px solid var(--rule);}
+  }
+
+  header.top{
+    grid-column: 1 / -1;
+    padding: 28px 32px 16px;
+    border-bottom: 2px solid var(--ink);
+    display:flex; align-items:baseline; justify-content:space-between;
+  }
+  header.top .brand{
+    font-family: 'Iowan Old Style', Georgia, serif;
+    font-weight:700;
+    font-size: 28px;
+    letter-spacing:0.5px;
+  }
+  header.top .brand span{ color: var(--flag); }
+  header.top .date{
+    font-family: 'Courier New', monospace;
+    font-size:13px;
+    color: var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing: 1.5px;
+  }
+
+  .chat-col{
+    display:flex; flex-direction:column;
+    padding: 20px 32px 28px;
+  }
+  .messages{
+    flex:1;
+    display:flex; flex-direction:column; gap:16px;
+    padding: 12px 0 20px;
+    min-height: 50vh;
+  }
+  .msg{
+    max-width: 78%;
+    padding: 12px 16px;
+    line-height:1.5;
+    font-size:15.5px;
+    white-space:pre-wrap;
+    position:relative;
+  }
+  .msg.user{
+    align-self:flex-end;
+    background: var(--ink);
+    color: var(--white);
+    border-radius: 14px 14px 3px 14px;
+  }
+  .msg.agent{
+    align-self:flex-start;
+    background: var(--white);
+    border: 1px solid var(--rule);
+    border-radius: 14px 14px 14px 3px;
+  }
+  .msg.agent .tag{
+    display:block;
+    font-family:'Courier New', monospace;
+    font-size:10.5px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color: var(--accent);
+    margin-bottom:6px;
+  }
+
+  form.composer{
+    display:flex; gap:10px;
+    border-top: 2px solid var(--ink);
+    padding-top:16px;
+  }
+  form.composer input{
+    flex:1;
+    font-family: inherit;
+    font-size:15.5px;
+    padding: 12px 14px;
+    border:1px solid var(--rule);
+    background: var(--white);
+    color: var(--ink);
+    border-radius:8px;
+  }
+  form.composer input:focus{ outline: 2px solid var(--accent); outline-offset:1px;}
+  form.composer button{
+    font-family:'Courier New', monospace;
+    letter-spacing: 1px;
+    text-transform:uppercase;
+    font-size:12.5px;
+    padding: 0 20px;
+    background: var(--accent);
+    color: var(--white);
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+  }
+  form.composer button:hover{ background:#233F2B; }
+  form.composer button:disabled{ opacity:0.5; cursor:default; }
+
+  .suggestions{
+    display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;
+  }
+  .suggestions button{
+    font-family:'Courier New', monospace;
+    font-size:11.5px;
+    letter-spacing:0.5px;
+    background: var(--paper-dark);
+    border: 1px solid var(--rule);
+    color: var(--ink-soft);
+    padding: 6px 10px;
+    border-radius:20px;
+    cursor:pointer;
+  }
+  .suggestions button:hover{ border-color: var(--accent); color: var(--accent); }
+
+  .sidebar{
+    border-left: 2px solid var(--ink);
+    background: var(--paper-dark);
+    padding: 20px 24px 28px;
+    overflow-y:auto;
+  }
+  .sidebar h2{
+    font-size:12px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color: var(--ink-soft);
+    font-family:'Courier New', monospace;
+    margin: 6px 0 14px;
+    border-bottom:1px solid var(--rule);
+    padding-bottom:8px;
+  }
+  .event-card{
+    background: var(--white);
+    border:1px solid var(--rule);
+    border-left: 4px solid var(--accent-soft);
+    border-radius:6px;
+    padding:10px 12px;
+    margin-bottom:10px;
+  }
+  .event-card.today{ border-left-color: var(--flag); }
+  .event-card .title{ font-weight:700; font-size:14.5px; }
+  .event-card .meta{
+    font-family:'Courier New', monospace;
+    font-size:11.5px;
+    color: var(--ink-soft);
+    margin-top:4px;
+  }
+  .event-card .cat{
+    display:inline-block; margin-top:6px;
+    font-family:'Courier New', monospace;
+    font-size:9.5px; letter-spacing:1px; text-transform:uppercase;
+    background: var(--paper); border:1px solid var(--rule);
+    border-radius:10px; padding:2px 8px; color: var(--ink-soft);
+  }
+  .empty-note{
+    color: var(--ink-soft);
+    font-size:13px;
+    font-style:italic;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">Day<span>book</span></div>
+      <div class="date" id="todayLabel"></div>
+    </header>
+
+    <div class="chat-col">
+      <div class="suggestions">
+        <button type="button" data-q="What meetings do I have today">today's meetings</button>
+        <button type="button" data-q="Show my schedule for next week">next week</button>
+        <button type="button" data-q="Do I have any workshops this week">workshops this week</button>
+        <button type="button" data-q="Schedule a meeting with the design team tomorrow at 2pm">book a meeting</button>
+      </div>
+      <div class="messages" id="messages"></div>
+      <form class="composer" id="composer">
+        <input id="input" type="text" autocomplete="off" placeholder="Ask about your schedule, book, cancel, or reschedule…" />
+        <button type="submit" id="sendBtn">Send</button>
+      </form>
+    </div>
+
+    <aside class="sidebar">
+      <h2>Upcoming</h2>
+      <div id="eventList"></div>
+    </aside>
+  </div>
+
+<script>
+const messagesEl = document.getElementById('messages');
+const form = document.getElementById('composer');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('sendBtn');
+const eventList = document.getElementById('eventList');
+const todayLabel = document.getElementById('todayLabel');
+
+todayLabel.textContent = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+
+function addMessage(text, who, tag){
+  const div = document.createElement('div');
+  div.className = 'msg ' + who;
+  if (tag){
+    const t = document.createElement('span');
+    t.className = 'tag';
+    t.textContent = tag;
+    div.appendChild(t);
+  }
+  const body = document.createElement('span');
+  body.textContent = text;
+  div.appendChild(body);
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+async function sendMessage(text){
+  addMessage(text, 'user');
+  input.value = '';
+  sendBtn.disabled = true;
+  try{
+    const res = await fetch('/chat', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({message: text})
+    });
+    const data = await res.json();
+    addMessage(data.reply, 'agent', data.intent);
+    loadSchedule();
+  }catch(e){
+    addMessage('Something went wrong reaching the assistant. Please try again.', 'agent', 'error');
+  }finally{
+    sendBtn.disabled = false;
+    input.focus();
+  }
+}
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+  sendMessage(text);
+});
+
+document.querySelectorAll('.suggestions button').forEach(btn => {
+  btn.addEventListener('click', () => sendMessage(btn.dataset.q));
+});
+
+function fmtDate(d){
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+}
+
+async function loadSchedule(){
+  try{
+    const res = await fetch('/api/schedule');
+    const data = await res.json();
+    const todayStr = new Date().toISOString().slice(0,10);
+    const upcoming = data.events.filter(e => e.date >= todayStr).slice(0, 12);
+    eventList.innerHTML = '';
+    if (upcoming.length === 0){
+      eventList.innerHTML = '<div class="empty-note">Nothing upcoming yet. Ask the assistant to book something.</div>';
+      return;
+    }
+    upcoming.forEach(e => {
+      const card = document.createElement('div');
+      card.className = 'event-card' + (e.date === todayStr ? ' today' : '');
+      card.innerHTML = `
+        <div class="title">${e.title}</div>
+        <div class="meta">${fmtDate(e.date)} · ${e.start_time}–${e.end_time}${e.location ? ' · ' + e.location : ''}</div>
+        <div class="cat">${e.category}</div>
+      `;
+      eventList.appendChild(card);
+    });
+  }catch(e){
+    eventList.innerHTML = '<div class="empty-note">Could not load schedule.</div>';
+  }
+}
+
+addMessage("Hi! I'm your schedule assistant. Ask me what's on your calendar, or tell me to book, cancel, or reschedule something.", 'agent', 'welcome');
+loadSchedule();
+</script>
+</body>
+</html>
